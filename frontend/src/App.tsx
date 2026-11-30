@@ -1,7 +1,7 @@
 import ScenarioComparison from './components/ScenarioComparison'
 import CPAHeatmap from './components/CPAHeatmap'
 import MonteCarloSimulation from './components/MonteCarloSimulation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import styles from './App.module.css'
 import GoalSeek from './components/GoalSeek'
 import Dashboard from './components/Dashboard'
@@ -50,13 +50,45 @@ function App() {
     const [activePage, setActivePage] = useState<
     'dashboard' | 'simulator' | 'reports'
     >('simulator')
-  const [inputs, setInputs] = useState<Inputs>(initialInputs)
+  const [inputs, setInputs] = useState<Inputs>(() => {
+      try {
+        const saved = localStorage.getItem('marketing-simulator-inputs')
+        return saved ? { ...initialInputs, ...JSON.parse(saved) } : initialInputs
+      } catch {
+        return initialInputs
+      }
+    })
   const [businessCategory, setBusinessCategory] = useState(() => {
     return localStorage.getItem('marketing-business-category') || 'automobile'
   })
-  const [result, setResult] = useState<ApiResponse | null>(null)
+  const [result, setResult] = useState<ApiResponse | null>(() => {
+      try {
+        const saved = localStorage.getItem('marketing-simulator-result')
+        return saved ? (JSON.parse(saved) as ApiResponse) : null
+      } catch {
+        return null
+      }
+    })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+  localStorage.setItem(
+    'marketing-simulator-inputs',
+    JSON.stringify(inputs)
+  )
+}, [inputs])
+
+useEffect(() => {
+  if (result) {
+    localStorage.setItem(
+      'marketing-simulator-result',
+      JSON.stringify(result)
+    )
+  } else {
+    localStorage.removeItem('marketing-simulator-result')
+  }
+}, [result])
 
   const updateBusinessCategory = (category: string) => {
     setBusinessCategory(category)
@@ -100,7 +132,7 @@ function App() {
       setResult(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
-      setResult(null)
+      
     } finally {
       setLoading(false)
     }
