@@ -256,6 +256,29 @@
   letter-spacing: 1px;
 }
 
+.panelActions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.clearButton {
+  background: #fff;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.clearButton:hover {
+  background: #fef2f2;
+  border-color: #dc2626;
+}
+
 .formGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

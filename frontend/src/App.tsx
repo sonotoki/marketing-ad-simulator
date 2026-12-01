@@ -90,9 +90,26 @@ useEffect(() => {
   }
 }, [result])
 
-  const updateBusinessCategory = (category: string) => {
+    const updateBusinessCategory = (category: string) => {
     setBusinessCategory(category)
     localStorage.setItem('marketing-business-category', category)
+  }
+
+  const handleClearAll = () => {
+    const confirmed = window.confirm(
+      'Are you sure you want to clear all data? This action cannot be undone.'
+    )
+
+    if (!confirmed) return
+
+    setInputs(initialInputs)
+    setBusinessCategory('automobile')
+    setResult(null)
+    setError('')
+
+    localStorage.removeItem('marketing-simulator-inputs')
+    localStorage.removeItem('marketing-simulator-result')
+    localStorage.removeItem('marketing-business-category')
   }
 
   const updateInput = (name: keyof Inputs, value: string) => {
@@ -289,7 +306,17 @@ useEffect(() => {
                 <h2>Campaign Parameters</h2>
                 <p>Enter your campaign assumptions below.</p>
               </div>
+              <div className={styles.panelActions}>
               <span className={styles.step}>01 / INPUT</span>
+
+              <button
+                type="button"
+                className={styles.clearButton}
+                onClick={handleClearAll}
+              >
+                Clear All
+              </button>
+            </div>
             </div>
 
             <div className={styles.categoryField}>
