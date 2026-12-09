@@ -1,7 +1,13 @@
-import ScenarioComparison from './components/ScenarioComparison'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import CPAHeatmap from './components/CPAHeatmap'
-import MonteCarloSimulation from './components/MonteCarloSimulation'
-import { useEffect, useState } from 'react'
+
+const ScenarioComparison = lazy(
+  () => import('./components/ScenarioComparison'),
+)
+
+const MonteCarloSimulation = lazy(
+  () => import('./components/MonteCarloSimulation'),
+)
 import styles from './App.module.css'
 import GoalSeek from './components/GoalSeek'
 import Dashboard from './components/Dashboard'
@@ -492,14 +498,16 @@ useEffect(() => {
           Number(inputs.sellingPrice) >= 1 &&
           Number(inputs.productCostRate) >= 0 &&
           Number(inputs.productCostRate) <= 100 && (
-            <MonteCarloSimulation
-              businessCategory={businessCategory}
-              budget={Number(inputs.budget)}
-              cpc={Number(inputs.cpc)}
-              cvr={Number(inputs.cvr)}
-              sellingPrice={Number(inputs.sellingPrice)}
-              productCostRate={Number(inputs.productCostRate)}
-            />
+            <Suspense fallback={<p>Loading simulation...</p>}>
+              <MonteCarloSimulation
+                businessCategory={businessCategory}
+                budget={Number(inputs.budget)}
+                cpc={Number(inputs.cpc)}
+                cvr={Number(inputs.cvr)}
+                sellingPrice={Number(inputs.sellingPrice)}
+                productCostRate={Number(inputs.productCostRate)}
+              />
+            </Suspense>
           )}
 
           <GoalSeek
@@ -510,7 +518,9 @@ useEffect(() => {
               productCostRate={Number(inputs.productCostRate)}
             />
 
-          <ScenarioComparison businessCategory={businessCategory} />
+          <Suspense fallback={<p>Loading scenario comparison...</p>}>
+            <ScenarioComparison businessCategory={businessCategory} />
+          </Suspense>
         <footer className={styles.footer}>
           MarketingLab <span>•</span> Ad Performance Simulator
           <span className={styles.version}>Version 0.1.0</span>
