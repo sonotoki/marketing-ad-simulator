@@ -122,6 +122,7 @@ useEffect(() => {
     setLoading(true)
     setError('')
 
+    
     try {
       const response = await fetch('/api/simulation', {
         method: 'POST',
@@ -136,17 +137,41 @@ useEffect(() => {
         }),
       })
 
-      const data = await response.json()
+      const responseText = await response.text()
+      let data: ApiResponse
 
-      if (!response.ok) {
+      try {
+        data = responseText ? JSON.parse(responseText) : {}
+      } catch {
         throw new Error(
-          Array.isArray(data.message)
-            ? data.message.join(', ')
-            : data.message || 'Simulation failed',
+          'The server returned an invalid response. Please try again.',
         )
       }
 
+      
+        if (!response.ok) {
+
+          if (response.status >= 500) {
+            throw new Error(
+              'Unable to connect to the server. Please try again.',
+            )
+          }
+
+          const errorData = data as ApiResponse & {
+            message?: string | string[]
+          }
+
+          throw new Error(
+            Array.isArray(errorData.message)
+              ? errorData.message.join(', ')
+              : errorData.message ||
+                'The server could not process your request. Please try again.',
+          )
+        }
+
+
       setResult(data)
+
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
       
