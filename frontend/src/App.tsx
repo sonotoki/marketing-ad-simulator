@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { useLanguage } from './LanguageContext'
 import CPAHeatmap from './components/CPAHeatmap'
 
 const ScenarioComparison = lazy(
@@ -51,6 +52,7 @@ const yen = (value: number) =>
   `¥${Math.round(value).toLocaleString('ja-JP')}`
 
 function App() {
+  const { language, setLanguage, t } = useLanguage()
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
     const [activePage, setActivePage] = useState<
@@ -225,16 +227,16 @@ useEffect(() => {
 
         <div className={styles.navLabel}>WORKSPACE</div>
         <button
-          type="button"
-          className={`${styles.navItem} ${
-            activePage === 'dashboard' ? styles.active : ''
-          }`}
-          onClick={() => {
-            setActivePage('dashboard')
-            setIsMobileMenuOpen(false)
-          }}
-        >
-          <span>▦</span> Dashboard
+            type="button"
+            className={`${styles.navItem} ${
+              activePage === 'dashboard' ? styles.active : ''
+            }`}
+            onClick={() => {
+              setActivePage('dashboard')
+              setIsMobileMenuOpen(false)
+            }}
+          >
+          <span>▦</span> {t('dashboard')}
         </button>
 
         <button
@@ -247,7 +249,7 @@ useEffect(() => {
             setIsMobileMenuOpen(false)
           }}
         >
-          <span>◈</span> Ad Simulator
+          <span>◈</span> {t('adSimulator')}
         </button>
 
         <button
@@ -260,7 +262,7 @@ useEffect(() => {
             setIsMobileMenuOpen(false)
           }}
         >
-          <span>▤</span> Reports
+          <span>▤</span> {t('reports')}
         </button>
                   <button
           type="button"
@@ -270,7 +272,7 @@ useEffect(() => {
             setIsMobileMenuOpen(false)
           }}
         >
-          <span>⚙</span> Settings
+          <span>⚙</span> {t('settings')}
         </button>
         <div className={styles.sidebarBottom}>
           <div className={styles.avatar}>A</div>
@@ -299,7 +301,7 @@ useEffect(() => {
         ☰
       </button>
         {activePage === 'dashboard' ? (
-          <Dashboard onOpenSimulator={() => setActivePage('simulator')} />
+          <Dashboard result={result}onOpenSimulator={() => setActivePage('simulator')}/>
         ) : activePage === 'reports' ? (
   result ? (
     <Reports result={result} />
@@ -569,8 +571,14 @@ useEffect(() => {
                 </section>
 
                 <section>
-                  <h3>Language</h3>
-                  <p>English</p>
+                  <h3>{t('language')}</h3>
+                  <select
+                    value={language}
+                    onChange={(event) => setLanguage(event.target.value as 'en' | 'ja')}
+                  >
+                    <option value="en">English</option>
+                    <option value="ja">日本語</option>
+                  </select>
                 </section>
 
                 <section>

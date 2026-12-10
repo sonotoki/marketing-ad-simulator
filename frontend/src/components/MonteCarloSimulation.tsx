@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
 } from 'recharts'
 import styles from './MonteCarloSimulation.module.css'
+import { useLanguage } from '../LanguageContext'
 
 type Props = {
   businessCategory: string
@@ -43,6 +44,7 @@ function MonteCarloSimulation({
   sellingPrice,
   productCostRate,
 }: Props) {
+  const { t } = useLanguage()
   const [result, setResult] = useState<MonteCarloResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -88,20 +90,20 @@ function MonteCarloSimulation({
   }
 
   const charts = result
-    ? [
-        { title: 'Profit after Ads', data: result.results.profit },
-        { title: 'CPA', data: result.results.cpa },
-        { title: 'Revenue', data: result.results.revenue },
-      ]
-    : []
+  ? [
+      { title: t('profitAfterAds'), data: result.results.profit },
+      { title: t('acquisitionCost'), data: result.results.cpa },
+      { title: t('revenue'), data: result.results.revenue },
+    ]
+  : []
 
   return (
     <section className={styles.section}>
       <div className={styles.header}>
         <div>
-          <h2 className={styles.title}>Monte Carlo Simulation</h2>
+          <h2 className={styles.title}>{t('monteCarlo')}</h2>
           <p className={styles.description}>
-            Analyze 1,000 possible campaign outcomes with CPC and CVR variation.
+            {t('monteCarloDescription')}
           </p>
         </div>
 
@@ -110,30 +112,30 @@ function MonteCarloSimulation({
           onClick={runSimulation}
           disabled={loading}
         >
-          {loading ? 'Simulating...' : 'Run Monte Carlo'}
+          {loading ? t('simulating') : t('runMonteCarlo')}
         </button>
       </div>
 
       <div className={styles.info}>
-        <span>1,000 simulations</span>
-        <span>CPC variation: ±20%</span>
-        <span>CVR variation: ±20%</span>
+        <span>{t('simulations')}</span>
+        <span>{t('cpcVariation')}</span>
+        <span>{t('cvrVariation')}</span>
       </div>
 
       {error && <div className={styles.error}>{error}</div>}
 
       {!result ? (
         <div className={styles.empty}>
-          <strong>Ready to analyze campaign uncertainty</strong>
-          <p>
-            Run the simulation to explore possible profit, CPA and revenue outcomes.
-          </p>
+          <strong>{t('readyToAnalyze')}</strong>
+          <p>{t('analyzeDescription')}</p>
         </div>
       ) : (
         <>
           <div className={styles.resultsHeader}>
-            <h3>Simulation Results</h3>
-            <span>{result.simulationCount.toLocaleString()} runs completed</span>
+            <h3>{t('simulationResults')}</h3>
+            <span>
+              {result.simulationCount.toLocaleString()} {t('runsCompleted')}
+            </span>
           </div>
 
           <div className={styles.chartGrid}>
@@ -173,8 +175,7 @@ function MonteCarloSimulation({
           </div>
 
           <p className={styles.note}>
-            P10 represents a lower outcome, P50 the median outcome, and P90 a
-            higher outcome. These are simulated estimates, not guarantees.
+            {t('lowerOutcome')}
           </p>
         </>
       )}

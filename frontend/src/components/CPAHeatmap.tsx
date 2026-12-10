@@ -1,4 +1,5 @@
 import styles from './CPAHeatmap.module.css'
+import { useLanguage } from '../LanguageContext'
 
 type CPAHeatmapProps = {
   businessCategory: string
@@ -8,14 +9,15 @@ type CPAHeatmapProps = {
 }
 
 function CPAHeatmap({ businessCategory, budget, cpc, cvr }: CPAHeatmapProps) {
+  const { t } = useLanguage()
   const categoryLabels: Record<string, string> = {
-    automobile: "Automobile",
-    flower: "Flower",
-    fashion: "Fashion",
-    food: "Food & Restaurant",
-    electronics: "Electronics",
-    other: "Other",
-  }
+  automobile: t('automobile'),
+  flower: t('flower'),
+  fashion: t('fashion'),
+  food: t('food'),
+  electronics: t('electronics'),
+  other: t('other'),
+}
   const clamp = (value: number, min: number, max: number) =>
     Math.min(Math.max(value, min), max)
 
@@ -53,28 +55,29 @@ function CPAHeatmap({ businessCategory, budget, cpc, cvr }: CPAHeatmapProps) {
     <section className={styles.section}>
       <div className={styles.header}>
         <div>
-          <h2 className={styles.title}>CPA Heatmap</h2>
+          <h2 className={styles.title}>{t('cpaHeatmap')}</h2>
           <p className={styles.description}>
-            Business Category: {categoryLabels[businessCategory] ?? businessCategory}<br />
-            See how CPC and conversion rate changes affect your cost per acquisition.
+            {t('businessCategory')}: {categoryLabels[businessCategory] ?? businessCategory}
+            <br />
+            {t('heatmapExplanation')}
           </p>
         </div>
         <span className={styles.baseline}>
-          Current CPA: {formatYen(baselineCPA)}
+          {t('currentCpa')}: {formatYen(baselineCPA)}
         </span>
       </div>
 
       <div className={styles.legend}>
-        <span><i className={styles.legendGood} /> Lower CPA</span>
-        <span><i className={styles.legendMedium} /> Similar CPA</span>
-        <span><i className={styles.legendBad} /> Higher CPA</span>
+        <span><i className={styles.legendGood} /> {t('lowerCpa')}</span>
+        <span><i className={styles.legendMedium} /> {t('similarCpa')}</span>
+        <span><i className={styles.legendBad} /> {t('higherCpa')}</span>
       </div>
 
       <div className={styles.tableWrapper}>
         <table className={styles.table}>
           <thead>
             <tr>
-              <th>CVR ↓ / CPC →</th>
+              <th>{t('cvrCpc')}</th>
               {cpcValues.map((value, index) => (
                 <th key={index}>{formatYen(value)}</th>
               ))}
@@ -96,7 +99,7 @@ function CPAHeatmap({ businessCategory, budget, cpc, cvr }: CPAHeatmapProps) {
                     >
                       {formatYen(cpa)}
                       {isCurrent && (
-                        <span className={styles.currentLabel}>Current</span>
+                        <span className={styles.currentLabel}>{t('current')}</span>
                       )}
                     </td>
                   )
@@ -108,9 +111,8 @@ function CPAHeatmap({ businessCategory, budget, cpc, cvr }: CPAHeatmapProps) {
       </div>
 
       <p className={styles.note}>
-        The highlighted cell represents your current CPC and CVR.
-        Colors compare each result with the current CPA.
-        Monthly budget: {formatYen(budget)}.
+        {t('highlightedCell')}{' '}
+        {t('monthlyBudgetLabel')}: {formatYen(budget)}.
       </p>
     </section>
   )
