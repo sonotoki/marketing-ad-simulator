@@ -99,6 +99,7 @@ const translations = {
     lowerOutcome: 'P10 represents a lower outcome, P50 the median outcome, and P90 a higher outcome. These are simulated estimates, not guarantees.',
 
     scenarioComparison: 'Scenario Comparison',
+    scenario: 'Scenario',
     scenarioDescription: 'Compare 2–3 advertising campaign plans and find the most profitable option.',
     option: 'OPTION',
     remove: 'Remove',
@@ -242,6 +243,7 @@ const translations = {
     lowerOutcome: 'P10は低い結果、P50は中央値、P90は高い結果を示します。これらは推定値であり、実際の成果を保証するものではありません。',
 
     scenarioComparison: 'シナリオ比較',
+    scenario: 'シナリオ',
     scenarioDescription: '2～3種類の広告プランを比較し、最も利益が見込める選択肢を確認します。',
     option: '選択肢',
     remove: '削除',

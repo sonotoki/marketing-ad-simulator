@@ -57,12 +57,14 @@ type ScenarioComparisonProps = {
 function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
   const { t } = useLanguage()
   const [scenarios, setScenarios] = useState<Scenario[]>([
-    createScenario('Scenario A'),
-    createScenario('Scenario B'),
+    createScenario('A'),
+    createScenario('B'),
   ])
   const [results, setResults] = useState<ScenarioResult[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const getScenarioLabel = (name: string) =>
+  `${t('scenario')} ${name}`
 
   const chartData = results.map((scenario) => ({
     name: scenario.name,
@@ -90,7 +92,7 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
 
     setScenarios((current) => [
       ...current,
-      createScenario('Scenario C'),
+      createScenario('C'),
     ])
   }
 
@@ -136,11 +138,10 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
       }
 
       setResults(data)
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Something went wrong',
-      )
-    } finally {
+    } catch {
+      setError(t('comparisonFailed'))
+    } 
+    finally {
       setLoading(false)
     }
   }
@@ -178,7 +179,9 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
                 <span className={styles.scenarioBadge}>
                   {t('option')} {index + 1}
                 </span>
-                <h3 className={styles.scenarioTitle}>{scenario.name}</h3>
+                <h3 className={styles.scenarioTitle}>
+                  {getScenarioLabel(scenario.name)}
+                </h3>
               </div>
 
               {scenarios.length > 2 && (
