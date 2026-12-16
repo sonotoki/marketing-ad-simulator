@@ -1,4 +1,4 @@
-
+import { useLanguage } from '../LanguageContext'
 import { useState } from 'react'
 import styles from './GoalSeek.module.css'
 
@@ -17,6 +17,7 @@ type GoalSeekResult = {
 }
 
 type GoalSeekProps = {
+  businessCategory: string
   cpc: number
   cvr: number
   sellingPrice: number
@@ -24,11 +25,13 @@ type GoalSeekProps = {
 }
 
 export default function GoalSeek({
+  businessCategory,
   cpc,
   cvr,
   sellingPrice,
   productCostRate,
 }: GoalSeekProps) {
+  const { t } = useLanguage()
   const [targetProfit, setTargetProfit] = useState('100000')
   const [result, setResult] = useState<GoalSeekResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -46,6 +49,7 @@ export default function GoalSeek({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          businessCategory,
           targetProfit: Number(targetProfit),
           cpc,
           cvr,
@@ -75,11 +79,11 @@ export default function GoalSeek({
 
   return (
     <section className={styles.container}>
-      <h2>Goal Seek</h2>
-      <p>Calculate the advertising budget required to reach your target profit.</p>
+      <h2>{t('goalSeek')}</h2>
+      <p>{t('goalSeekDescription')}</p>
 
       <div className={styles.form}>
-        <label htmlFor="targetProfit">Target Profit (¥)</label>
+        <label htmlFor="targetProfit">{t('targetProfit')} (¥)</label>
         <input
           id="targetProfit"
           type="number"
@@ -93,7 +97,7 @@ export default function GoalSeek({
           onClick={handleCalculate}
           disabled={loading || Number(targetProfit) <= 0}
         >
-          {loading ? 'Calculating...' : 'Calculate Required Budget'}
+          {loading ? t('calculating') : t('calculateBudget')}
         </button>
       </div>
 
@@ -125,7 +129,7 @@ export default function GoalSeek({
 
       {result && !result.success && (
         <p className={styles.error}>
-          {result.message || 'Target profit cannot be achieved with these parameters.'}
+          {result.message || t('targetCannotBeReached')}
         </p>
       )}
     </section>

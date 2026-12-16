@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import styles from './ScenarioComparison.module.css'
+import { useLanguage } from '../LanguageContext'
 
 import {
   ResponsiveContainer,
@@ -49,14 +50,21 @@ const yen = (value: number) =>
 const formatNumber = (value: number) =>
   value.toLocaleString('ja-JP', { maximumFractionDigits: 2 })
 
-function ScenarioComparison() {
+type ScenarioComparisonProps = {
+  businessCategory: string
+}
+
+function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
+  const { t } = useLanguage()
   const [scenarios, setScenarios] = useState<Scenario[]>([
-    createScenario('Scenario A'),
-    createScenario('Scenario B'),
+    createScenario('A'),
+    createScenario('B'),
   ])
   const [results, setResults] = useState<ScenarioResult[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const getScenarioLabel = (name: string) =>
+  `${t('scenario')} ${name}`
 
   const chartData = results.map((scenario) => ({
     name: scenario.name,
@@ -84,7 +92,7 @@ function ScenarioComparison() {
 
     setScenarios((current) => [
       ...current,
-      createScenario('Scenario C'),
+      createScenario('C'),
     ])
   }
 
@@ -107,6 +115,7 @@ function ScenarioComparison() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          businessCategory,
           scenarios: scenarios.map((scenario) => ({
             ...scenario,
             budget: Number(scenario.budget),
@@ -129,11 +138,10 @@ function ScenarioComparison() {
       }
 
       setResults(data)
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Something went wrong',
-      )
-    } finally {
+    } catch {
+      setError(t('comparisonFailed'))
+    } 
+    finally {
       setLoading(false)
     }
   }
@@ -147,20 +155,20 @@ function ScenarioComparison() {
   )
 
   const fields = [
-    ['budget', 'Monthly Budget (JPY)'],
-    ['cpc', 'Cost Per Click (JPY)'],
-    ['cvr', 'Conversion Rate (%)'],
-    ['sellingPrice', 'Selling Price (JPY)'],
-    ['productCostRate', 'Product Cost Rate (%)'],
+    ['budget', 'monthlyBudgetField'],
+    ['cpc', 'cpcField'],
+    ['cvr', 'cvrField'],
+    ['sellingPrice', 'sellingPriceField'],
+    ['productCostRate', 'productCostRateField'],
   ] as const
 
   return (
     <section className={styles.section}>
       <div className={styles.header}>
-        <h2 className={styles.title}>Scenario Comparison</h2>
-        <p className={styles.description}>
-          Compare 2–3 advertising campaign plans and find the most profitable option.
-        </p>
+        <h2 className={styles.title}>{t('scenarioComparison')}</h2>
+          <p className={styles.description}>
+            {t('scenarioDescription')}
+          </p>
       </div>
 
       <div className={styles.scenarioGrid}>
@@ -169,9 +177,11 @@ function ScenarioComparison() {
             <div className={styles.scenarioHeader}>
               <div>
                 <span className={styles.scenarioBadge}>
-                  OPTION {index + 1}
+                  {t('option')} {index + 1}
                 </span>
-                <h3 className={styles.scenarioTitle}>{scenario.name}</h3>
+                <h3 className={styles.scenarioTitle}>
+                  {getScenarioLabel(scenario.name)}
+                </h3>
               </div>
 
               {scenarios.length > 2 && (
@@ -180,14 +190,14 @@ function ScenarioComparison() {
                   type="button"
                   onClick={() => removeScenario(index)}
                 >
-                  Remove
+                  {t('remove')}
                 </button>
               )}
             </div>
 
             {fields.map(([field, label]) => (
               <label className={styles.field} key={field}>
-                <span className={styles.fieldLabel}>{label}</span>
+                <span className={styles.fieldLabel}>{t(label)}</span>
                 <input
                   className={styles.input}
                   type="number"
@@ -210,7 +220,7 @@ function ScenarioComparison() {
             type="button"
             onClick={addScenario}
           >
-            + Add Scenario
+            + {t('addScenario')}
           </button>
         )}
 
@@ -220,7 +230,7 @@ function ScenarioComparison() {
           onClick={handleCompare}
           disabled={loading}
         >
-          {loading ? 'Comparing...' : 'Compare Scenarios'}
+          {loading ? t('comparing') : t('compareScenarios')}{loading ? 'Comparing...' : 'Compare Scenarios'}
         </button>
       </div>
 
@@ -228,16 +238,16 @@ function ScenarioComparison() {
 
       {results.length > 0 && (
         <div className={styles.resultsSection}>
-          <h3 className={styles.sectionTitle}>Comparison Results</h3>
+          <h3 className={styles.sectionTitle}>{t('comparisonResults')}</h3>
 
           {bestScenario && (
             <p className={styles.description}>
-              Best option by profit after ads: <strong>{bestScenario.name}</strong>
+              {t('bestOption')}: <strong>{bestScenario.name}</strong>
               {' — '}
               {yen(bestScenario.results.profit)}
               {bestScenario.results.profit < 0
-                ? ' (all options may still be unprofitable).'
-                : ' (highest profit among compared options).'}
+                ? ` (${t('unprofitable')})`
+                : ` (${t('highestProfit')})`}
             </p>
           )}
 
@@ -245,7 +255,7 @@ function ScenarioComparison() {
             <table className={styles.resultsTable}>
               <thead>
                 <tr>
-                  <th align="left">Metric</th>
+                  <th align="left">{t('metric')}</th>
                   {results.map((result) => (
                     <th key={result.name} align="right">
                       {result.name}
@@ -255,10 +265,10 @@ function ScenarioComparison() {
               </thead>
               <tbody>
                 {[
-                  ['Revenue', (r: ScenarioResult) => yen(r.results.revenue)],
-                  ['Profit after Ads', (r: ScenarioResult) => yen(r.results.profit)],
-                  ['CPA', (r: ScenarioResult) => yen(r.results.cpa)],
-                  ['Conversions', (r: ScenarioResult) => formatNumber(r.results.conversions)],
+                  [t('revenue'), (r: ScenarioResult) => yen(r.results.revenue)],
+                  [t('profitAfterAds'), (r: ScenarioResult) => yen(r.results.profit)],
+                  [t('acquisitionCost'), (r: ScenarioResult) => yen(r.results.cpa)],
+                  [t('conversions'), (r: ScenarioResult) => formatNumber(r.results.conversions)],
                   ['ROAS', (r: ScenarioResult) => `${formatNumber(r.results.roas)}%`],
                   ['ROI', (r: ScenarioResult) => `${formatNumber(r.results.roi)}%`],
                 ].map(([label, getValue]) => (
@@ -277,10 +287,10 @@ function ScenarioComparison() {
 
           <div className={styles.chartGrid}>
             <div className={styles.chartCard}>
-              <h3 className={styles.chartTitle}>Revenue Comparison</h3>
-              <p className={styles.chartDescription}>
-                Total sales revenue generated by each campaign.
-              </p>
+              <h3 className={styles.chartTitle}>{t('revenueComparison')}</h3>
+                <p className={styles.chartDescription}>
+                  {t('revenueChartDescription')}
+                </p>
               <div className={styles.chart}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 8, right: 8, left: 8, bottom: 4 }}>
@@ -296,7 +306,7 @@ function ScenarioComparison() {
                     <Bar
                       dataKey="revenue"
                       fill="#3b82f6"
-                      name="Revenue"
+                      name={t('revenue')}
                       radius={[7, 7, 0, 0]}
                       isAnimationActive
                       animationDuration={800}
@@ -307,10 +317,10 @@ function ScenarioComparison() {
             </div>
 
             <div className={styles.chartCard}>
-              <h3 className={styles.chartTitle}>Profit Comparison</h3>
-              <p className={styles.chartDescription}>
-                Profit remaining after product costs and advertising expenses.
-              </p>
+              <h3 className={styles.chartTitle}>{t('revenueComparison')}</h3>
+                <p className={styles.chartDescription}>
+                  {t('revenueChartDescription')}
+                </p>
               <div className={styles.chart}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 8, right: 8, left: 8, bottom: 4 }}>
@@ -326,7 +336,7 @@ function ScenarioComparison() {
                     <Bar
                       dataKey="profit"
                       fill="#10b981"
-                      name="Profit after Ads"
+                      name={t('profitAfterAds')}
                       radius={[7, 7, 0, 0]}
                       isAnimationActive
                       animationDuration={800}
@@ -337,10 +347,10 @@ function ScenarioComparison() {
             </div>
 
             <div className={styles.chartCard}>
-              <h3 className={styles.chartTitle}>ROAS Comparison</h3>
-              <p className={styles.chartDescription}>
-                Revenue earned for every ¥100 spent on advertising.
-              </p>
+              <h3 className={styles.chartTitle}>{t('revenueComparison')}</h3>
+                <p className={styles.chartDescription}>
+                  {t('revenueChartDescription')}
+                </p>
               <div className={styles.chart}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 8, right: 8, left: 8, bottom: 4 }}>
@@ -367,10 +377,10 @@ function ScenarioComparison() {
             </div>
 
             <div className={styles.chartCard}>
-              <h3 className={styles.chartTitle}>ROI Comparison</h3>
-              <p className={styles.chartDescription}>
-                Return on investment after advertising and product costs.
-              </p>
+              <h3 className={styles.chartTitle}>{t('revenueComparison')}</h3>
+                <p className={styles.chartDescription}>
+                  {t('revenueChartDescription')}
+                </p>
               <div className={styles.chart}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 8, right: 8, left: 8, bottom: 4 }}>

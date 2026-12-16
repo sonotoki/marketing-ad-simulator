@@ -1,10 +1,18 @@
-import ScenarioComparison from './components/ScenarioComparison'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { useLanguage } from './LanguageContext'
 import CPAHeatmap from './components/CPAHeatmap'
-import MonteCarloSimulation from './components/MonteCarloSimulation'
-import { useState } from 'react'
+
+const ScenarioComparison = lazy(
+  () => import('./components/ScenarioComparison'),
+)
+
+const MonteCarloSimulation = lazy(
+  () => import('./components/MonteCarloSimulation'),
+)
 import styles from './App.module.css'
 import GoalSeek from './components/GoalSeek'
 import Dashboard from './components/Dashboard'
+import Reports from './components/Reports'
 
 type Inputs = {
   budget: string
@@ -26,7 +34,9 @@ type Results = {
 }
 
 type ApiResponse = {
-  inputs: { [K in keyof Inputs]: number }
+  inputs: { [K in keyof Inputs]: number } & {
+    businessCategory: string
+  }
   results: Results
 }
 
@@ -42,14 +52,73 @@ const yen = (value: number) =>
   `¥${Math.round(value).toLocaleString('ja-JP')}`
 
 function App() {
+  const { language, setLanguage, t } = useLanguage()
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
     const [activePage, setActivePage] = useState<
     'dashboard' | 'simulator' | 'reports'
     >('simulator')
-  const [inputs, setInputs] = useState<Inputs>(initialInputs)
-  const [result, setResult] = useState<ApiResponse | null>(null)
+  const [inputs, setInputs] = useState<Inputs>(() => {
+      try {
+        const saved = localStorage.getItem('marketing-simulator-inputs')
+        return saved ? { ...initialInputs, ...JSON.parse(saved) } : initialInputs
+      } catch {
+        return initialInputs
+      }
+    })
+  const [businessCategory, setBusinessCategory] = useState(() => {
+    return localStorage.getItem('marketing-business-category') || 'automobile'
+  })
+  const [result, setResult] = useState<ApiResponse | null>(() => {
+      try {
+        const saved = localStorage.getItem('marketing-simulator-result')
+        return saved ? (JSON.parse(saved) as ApiResponse) : null
+      } catch {
+        return null
+      }
+    })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+  localStorage.setItem(
+    'marketing-simulator-inputs',
+    JSON.stringify(inputs)
+  )
+}, [inputs])
+
+useEffect(() => {
+  if (result) {
+    localStorage.setItem(
+      'marketing-simulator-result',
+      JSON.stringify(result)
+    )
+  } else {
+    localStorage.removeItem('marketing-simulator-result')
+  }
+}, [result])
+
+    const updateBusinessCategory = (category: string) => {
+    setBusinessCategory(category)
+    localStorage.setItem('marketing-business-category', category)
+  }
+
+  const handleClearAll = () => {
+    const confirmed = window.confirm(
+      'Are you sure you want to clear all data? This action cannot be undone.'
+    )
+
+    if (!confirmed) return
+
+    setInputs(initialInputs)
+    setBusinessCategory('automobile')
+    setResult(null)
+    setError('')
+
+    localStorage.removeItem('marketing-simulator-inputs')
+    localStorage.removeItem('marketing-simulator-result')
+    localStorage.removeItem('marketing-business-category')
+  }
 
   const updateInput = (name: keyof Inputs, value: string) => {
     const normalizedValue = value.replace(/^0+(?=\d)/, '')
@@ -61,11 +130,13 @@ function App() {
     setLoading(true)
     setError('')
 
+    
     try {
       const response = await fetch('/api/simulation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          businessCategory,
           budget: Number(inputs.budget),
           cpc: Number(inputs.cpc),
           cvr: Number(inputs.cvr),
@@ -74,20 +145,44 @@ function App() {
         }),
       })
 
-      const data = await response.json()
+      const responseText = await response.text()
+      let data: ApiResponse
 
-      if (!response.ok) {
+      try {
+        data = responseText ? JSON.parse(responseText) : {}
+      } catch {
         throw new Error(
-          Array.isArray(data.message)
-            ? data.message.join(', ')
-            : data.message || 'Simulation failed',
+          'The server returned an invalid response. Please try again.',
         )
       }
 
+      
+        if (!response.ok) {
+
+          if (response.status >= 500) {
+            throw new Error(
+              'Unable to connect to the server. Please try again.',
+            )
+          }
+
+          const errorData = data as ApiResponse & {
+            message?: string | string[]
+          }
+
+          throw new Error(
+            Array.isArray(errorData.message)
+              ? errorData.message.join(', ')
+              : errorData.message ||
+                'The server could not process your request. Please try again.',
+          )
+        }
+
+
       setResult(data)
+
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
-      setResult(null)
+      
     } finally {
       setLoading(false)
     }
@@ -108,21 +203,40 @@ function App() {
 
   return (
     <main className={styles.app}>
-      <aside className={styles.sidebar}>
+      <aside
+          className={`${styles.sidebar} ${
+            isMobileMenuOpen ? styles.sidebarOpen : ''
+          }`}
+        >
         <div className={styles.brand}>
           <div className={styles.brandIcon}>M</div>
-          <span>Marketing<span className={styles.brandLight}>Lab</span></span>
+
+          <span>
+            Marketing<span className={styles.brandLight}>Lab</span>
+          </span>
+
+          <button
+            type="button"
+            className={styles.mobileMenuButton}
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-label="Close navigation menu"
+          >
+            ×
+          </button>
         </div>
 
         <div className={styles.navLabel}>WORKSPACE</div>
         <button
-          type="button"
-          className={`${styles.navItem} ${
-            activePage === 'dashboard' ? styles.active : ''
-          }`}
-          onClick={() => setActivePage('dashboard')}
-        >
-          <span>▦</span> Dashboard
+            type="button"
+            className={`${styles.navItem} ${
+              activePage === 'dashboard' ? styles.active : ''
+            }`}
+            onClick={() => {
+              setActivePage('dashboard')
+              setIsMobileMenuOpen(false)
+            }}
+          >
+          <span>▦</span> {t('dashboard')}
         </button>
 
         <button
@@ -130,9 +244,12 @@ function App() {
           className={`${styles.navItem} ${
             activePage === 'simulator' ? styles.active : ''
           }`}
-          onClick={() => setActivePage('simulator')}
+          onClick={() => {
+            setActivePage('simulator')
+            setIsMobileMenuOpen(false)
+          }}
         >
-          <span>◈</span> Ad Simulator
+          <span>◈</span> {t('adSimulator')}
         </button>
 
         <button
@@ -140,11 +257,23 @@ function App() {
           className={`${styles.navItem} ${
             activePage === 'reports' ? styles.active : ''
           }`}
-          onClick={() => setActivePage('reports')}
+          onClick={() => {
+            setActivePage('reports')
+            setIsMobileMenuOpen(false)
+          }}
         >
-          <span>▤</span> Reports
+          <span>▤</span> {t('reports')}
         </button>
-
+                  <button
+          type="button"
+          className={styles.navItem}
+          onClick={() => {
+            setIsSettingsOpen(true)
+            setIsMobileMenuOpen(false)
+          }}
+        >
+          <span>⚙</span> {t('settings')}
+        </button>
         <div className={styles.sidebarBottom}>
           <div className={styles.avatar}>A</div>
           <div>
@@ -153,16 +282,39 @@ function App() {
           </div>
         </div>
       </aside>
+      {isMobileMenuOpen && (
+        <button
+          type="button"
+          className={styles.mobileMenuBackdrop}
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-label="Close navigation menu"
+        />
+      )}
 
       <section className={styles.main}>
+      <button
+        type="button"
+        className={styles.mobileMenuToggle}
+        onClick={() => setIsMobileMenuOpen(true)}
+        aria-label="Open navigation menu"
+      >
+        ☰
+      </button>
         {activePage === 'dashboard' ? (
-          <Dashboard onOpenSimulator={() => setActivePage('simulator')} />
+          <Dashboard result={result}onOpenSimulator={() => setActivePage('simulator')}/>
         ) : activePage === 'reports' ? (
-          <div>
-            <h1>Reports</h1>
-            <p>Reports section is coming soon.</p>
-          </div>
-        ) : (
+  result ? (
+    <Reports result={result} />
+            ) : (
+              <div>
+                <h1>Reports</h1>
+                <p>No simulation results available.</p>
+                <button onClick={() => setActivePage('simulator')}>
+                  Go to Ad Simulator
+                </button>
+              </div>
+            )
+          ) : (
           <>
         <header className={styles.header}>
           <div>
@@ -187,7 +339,35 @@ function App() {
                 <h2>Campaign Parameters</h2>
                 <p>Enter your campaign assumptions below.</p>
               </div>
+              <div className={styles.panelActions}>
               <span className={styles.step}>01 / INPUT</span>
+
+              <button
+                type="button"
+                className={styles.clearButton}
+                onClick={handleClearAll}
+              >
+                Clear All
+              </button>
+            </div>
+            </div>
+
+            <div className={styles.categoryField}>
+              <label className={styles.field}>
+                <span>Business Category</span>
+                <select
+                  value={businessCategory}
+                  onChange={(e) => updateBusinessCategory(e.target.value)}
+                >
+                  <option value="automobile">Automobile</option>
+                  <option value="flower">Flower</option>
+                  <option value="fashion">Fashion</option>
+                  <option value="food">Food & Restaurant</option>
+                  <option value="electronics">Electronics</option>
+                  <option value="other">Other</option>
+                </select>
+                <small>Select the business type for your campaign.</small>
+              </label>
             </div>
 
             <div className={styles.formGrid}>
@@ -305,6 +485,7 @@ function App() {
           Number(inputs.budget) >= 100000 &&
           Number(inputs.budget) <= 5000000 && (
             <CPAHeatmap
+              businessCategory={businessCategory}
               budget={Number(inputs.budget)}
               cpc={Number(inputs.cpc)}
               cvr={Number(inputs.cvr)}
@@ -319,23 +500,29 @@ function App() {
           Number(inputs.sellingPrice) >= 1 &&
           Number(inputs.productCostRate) >= 0 &&
           Number(inputs.productCostRate) <= 100 && (
-            <MonteCarloSimulation
-              budget={Number(inputs.budget)}
-              cpc={Number(inputs.cpc)}
-              cvr={Number(inputs.cvr)}
-              sellingPrice={Number(inputs.sellingPrice)}
-              productCostRate={Number(inputs.productCostRate)}
-            />
+            <Suspense fallback={<p>Loading simulation...</p>}>
+              <MonteCarloSimulation
+                businessCategory={businessCategory}
+                budget={Number(inputs.budget)}
+                cpc={Number(inputs.cpc)}
+                cvr={Number(inputs.cvr)}
+                sellingPrice={Number(inputs.sellingPrice)}
+                productCostRate={Number(inputs.productCostRate)}
+              />
+            </Suspense>
           )}
 
           <GoalSeek
+            businessCategory={businessCategory}
               cpc={Number(inputs.cpc)}
               cvr={Number(inputs.cvr)}
               sellingPrice={Number(inputs.sellingPrice)}
               productCostRate={Number(inputs.productCostRate)}
             />
 
-          <ScenarioComparison />
+          <Suspense fallback={<p>Loading scenario comparison...</p>}>
+            <ScenarioComparison businessCategory={businessCategory} />
+          </Suspense>
         <footer className={styles.footer}>
           MarketingLab <span>•</span> Ad Performance Simulator
           <span className={styles.version}>Version 0.1.0</span>
@@ -384,8 +571,14 @@ function App() {
                 </section>
 
                 <section>
-                  <h3>Language</h3>
-                  <p>English</p>
+                  <h3>{t('language')}</h3>
+                  <select
+                    value={language}
+                    onChange={(event) => setLanguage(event.target.value as 'en' | 'ja')}
+                  >
+                    <option value="en">English</option>
+                    <option value="ja">日本語</option>
+                  </select>
                 </section>
 
                 <section>
