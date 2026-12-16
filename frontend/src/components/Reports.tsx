@@ -1,4 +1,5 @@
 
+import { useLanguage } from '../LanguageContext'
 import styles from './Reports.module.css'
 
 type ReportsProps = {
@@ -22,18 +23,28 @@ type ReportsProps = {
 
 function Reports({ result }: ReportsProps) {
   const { inputs, results } = result
+  const { t } = useLanguage()
 
   const yen = (value: number) =>
     `¥${Math.round(value).toLocaleString('ja-JP')}`
 
+  const categoryLabels: Record<string, string> = {
+    automobile: t('automobile'),
+    flower: t('flower'),
+    fashion: t('fashion'),
+    food: t('food'),
+    electronics: t('electronics'),
+    other: t('other'),
+  }
+
   const metrics = [
-    { label: 'Ad Budget', value: yen(inputs.budget) },
-    { label: 'Clicks', value: results.clicks.toLocaleString() },
-    { label: 'Conversions', value: results.conversions.toLocaleString() },
+    { label: t('adBudget'), value: yen(inputs.budget) },
+    { label: t('clicks'), value: results.clicks.toLocaleString() },
+    { label: t('conversions'), value: results.conversions.toLocaleString() },
     { label: 'CPA', value: yen(results.cpa) },
-    { label: 'Revenue', value: yen(results.revenue) },
-    { label: 'Product Cost', value: yen(results.productCost) },
-    { label: 'Profit after Ads', value: yen(results.grossProfit) },
+    { label: t('revenue'), value: yen(results.revenue) },
+    { label: t('productCost'), value: yen(results.productCost) },
+    { label: t('profitAfterAds'), value: yen(results.grossProfit) },
     { label: 'ROAS', value: `${results.roas}%` },
     { label: 'ROI', value: `${results.roi}%` },
   ]
@@ -42,17 +53,13 @@ function Reports({ result }: ReportsProps) {
     <main className={styles.reports}>
       <header className={styles.header}>
         <div>
-          <h1>Campaign Report</h1>
-          <p>Latest advertising simulation results.</p>
+          <h1>{t('campaignReport')}</h1>
+          <p>{t('latestSimulation')}</p>
           <p>
-            Business Category: {{
-              automobile: 'Automobile',
-              flower: 'Flower',
-              fashion: 'Fashion',
-              food: 'Food & Restaurant',
-              electronics: 'Electronics',
-              other: 'Other',
-            }[inputs.businessCategory] ?? inputs.businessCategory}
+            {t('businessCategory')}: {
+              categoryLabels[inputs.businessCategory] ??
+              inputs.businessCategory
+            }
           </p>
         </div>
 
@@ -61,7 +68,7 @@ function Reports({ result }: ReportsProps) {
           type="button"
           onClick={() => window.print()}
         >
-          Export PDF
+          {t('exportPdf')}
         </button>
       </header>
 

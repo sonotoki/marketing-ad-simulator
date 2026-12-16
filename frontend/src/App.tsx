@@ -104,9 +104,7 @@ useEffect(() => {
   }
 
   const handleClearAll = () => {
-    const confirmed = window.confirm(
-      'Are you sure you want to clear all data? This action cannot be undone.'
-    )
+    const confirmed = window.confirm(t('clearAllConfirmation'))
 
     if (!confirmed) return
 
@@ -152,7 +150,7 @@ useEffect(() => {
         data = responseText ? JSON.parse(responseText) : {}
       } catch {
         throw new Error(
-          'The server returned an invalid response. Please try again.',
+          t('invalidServerResponse')
         )
       }
 
@@ -173,7 +171,7 @@ useEffect(() => {
             Array.isArray(errorData.message)
               ? errorData.message.join(', ')
               : errorData.message ||
-                'The server could not process your request. Please try again.',
+                t('requestFailed')
           )
         }
 
@@ -181,7 +179,7 @@ useEffect(() => {
       setResult(data)
 
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong')
+      setError(err instanceof Error ? err.message : t('somethingWrong'))
       
     } finally {
       setLoading(false)

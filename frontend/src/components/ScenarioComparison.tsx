@@ -67,7 +67,7 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
   `${t('scenario')} ${name}`
 
   const chartData = results.map((scenario) => ({
-    name: scenario.name,
+    name: getScenarioLabel(scenario.name),
     revenue: scenario.results.revenue,
     profit: scenario.results.profit,
     roas: scenario.results.roas,
@@ -230,7 +230,7 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
           onClick={handleCompare}
           disabled={loading}
         >
-          {loading ? t('comparing') : t('compareScenarios')}{loading ? 'Comparing...' : 'Compare Scenarios'}
+          {loading ? t('comparing') : t('compareScenarios')}
         </button>
       </div>
 
@@ -242,7 +242,7 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
 
           {bestScenario && (
             <p className={styles.description}>
-              {t('bestOption')}: <strong>{bestScenario.name}</strong>
+              {t('bestOption')}: <strong>{getScenarioLabel(bestScenario.name)}</strong>
               {' — '}
               {yen(bestScenario.results.profit)}
               {bestScenario.results.profit < 0
@@ -258,7 +258,7 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
                   <th align="left">{t('metric')}</th>
                   {results.map((result) => (
                     <th key={result.name} align="right">
-                      {result.name}
+                      {getScenarioLabel(result.name)}
                     </th>
                   ))}
                 </tr>
@@ -287,9 +287,9 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
 
           <div className={styles.chartGrid}>
             <div className={styles.chartCard}>
-              <h3 className={styles.chartTitle}>{t('revenueComparison')}</h3>
+              <h3 className={styles.chartTitle}>{t('profitComparison')}</h3>
                 <p className={styles.chartDescription}>
-                  {t('revenueChartDescription')}
+                  {t('profitChartDescription')}
                 </p>
               <div className={styles.chart}>
                 <ResponsiveContainer width="100%" height="100%">
@@ -317,9 +317,9 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
             </div>
 
             <div className={styles.chartCard}>
-              <h3 className={styles.chartTitle}>{t('revenueComparison')}</h3>
+              <h3 className={styles.chartTitle}>{t('roasComparison')}</h3>
                 <p className={styles.chartDescription}>
-                  {t('revenueChartDescription')}
+                  {t('roasChartDescription')}
                 </p>
               <div className={styles.chart}>
                 <ResponsiveContainer width="100%" height="100%">
@@ -347,9 +347,9 @@ function ScenarioComparison({ businessCategory }: ScenarioComparisonProps) {
             </div>
 
             <div className={styles.chartCard}>
-              <h3 className={styles.chartTitle}>{t('revenueComparison')}</h3>
+              <h3 className={styles.chartTitle}>{t('roiComparison')}</h3>
                 <p className={styles.chartDescription}>
-                  {t('revenueChartDescription')}
+                  {t('roiChartDescription')}
                 </p>
               <div className={styles.chart}>
                 <ResponsiveContainer width="100%" height="100%">
